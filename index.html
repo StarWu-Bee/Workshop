@@ -1,0 +1,712 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Interactive agenda for the From Chat to Agent workshop on UNNC AI 2.0.">
+  <title>From Chat to Agent — UNNC AI 2.0 Workshop</title>
+  <style>
+    :root {
+      --ink: #14221d;
+      --muted: #607069;
+      --paper: #f3f0e8;
+      --card: #fffdf7;
+      --line: #d8d9cd;
+      --green: #156b52;
+      --green-soft: #dcebe2;
+      --coral: #e56f4a;
+      --coral-soft: #f8ddd3;
+      --gold: #d6a640;
+      --gold-soft: #f5e9c5;
+      --blue: #416a8b;
+      --blue-soft: #dce7ef;
+      --shadow: 0 16px 40px rgba(22, 45, 36, .10);
+      --radius: 24px;
+      --font-sans: "Segoe UI", Aptos, Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
+    }
+
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+    body {
+      margin: 0;
+      color: var(--ink);
+      background:
+        radial-gradient(circle at 8% 4%, rgba(229,111,74,.17), transparent 28rem),
+        radial-gradient(circle at 96% 22%, rgba(21,107,82,.14), transparent 34rem),
+        var(--paper);
+      font-family: var(--font-sans);
+      line-height: 1.55;
+    }
+
+    button, input, select, textarea, a { font: inherit; }
+    h1, h2, h3, h4, p, li, time, small, strong, b { font-family: inherit; }
+    button { color: inherit; }
+    a { color: inherit; }
+    :focus-visible { outline: 3px solid var(--gold); outline-offset: 4px; }
+
+    .noise {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      opacity: .28;
+      background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 180 180' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.8' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='.06'/%3E%3C/svg%3E");
+    }
+
+    .shell { width: min(1160px, calc(100% - 40px)); margin: 0 auto; }
+
+    .hero {
+      min-height: 82vh;
+      display: grid;
+      align-items: center;
+      padding: 42px 0 62px;
+      position: relative;
+    }
+
+    .topbar {
+      position: absolute;
+      inset: 24px 0 auto;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 20px;
+    }
+
+    .brand { display: flex; align-items: center; gap: 10px; color: inherit; font-weight: 800; letter-spacing: -.02em; text-decoration: none; }
+    .brand-mark {
+      width: 34px;
+      height: 34px;
+      border-radius: 50%;
+      display: grid;
+      place-items: center;
+      color: var(--card);
+      background: var(--green);
+      box-shadow: inset 0 0 0 6px rgba(255,255,255,.16);
+    }
+    .duration-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 9px 14px;
+      border: 1px solid rgba(20,34,29,.14);
+      border-radius: 999px;
+      background: rgba(255,253,247,.66);
+      backdrop-filter: blur(12px);
+      font-size: .86rem;
+      font-weight: 750;
+    }
+
+    .hero-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1.18fr) minmax(320px, .82fr);
+      align-items: center;
+      gap: clamp(44px, 7vw, 90px);
+      margin-top: 70px;
+    }
+
+    .eyebrow {
+      margin: 0 0 18px;
+      color: var(--green);
+      font-size: .8rem;
+      font-weight: 850;
+      letter-spacing: .16em;
+      text-transform: uppercase;
+    }
+    h1 {
+      margin: 0;
+      max-width: 770px;
+      font-family: inherit;
+      font-size: clamp(3.2rem, 7.7vw, 7rem);
+      font-weight: 500;
+      line-height: .89;
+      letter-spacing: -.062em;
+    }
+    h1 em { color: var(--coral); font-style: normal; font-weight: 750; }
+    .hero-copy {
+      max-width: 610px;
+      margin: 28px 0 0;
+      font-size: clamp(1.02rem, 1.7vw, 1.22rem);
+      color: var(--muted);
+    }
+    .hero-actions { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 30px; }
+    .button {
+      border: 0;
+      border-radius: 999px;
+      padding: 13px 19px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 9px;
+      text-decoration: none;
+      font-weight: 800;
+      cursor: pointer;
+      transition: transform .2s ease, box-shadow .2s ease, background .2s ease;
+    }
+    .button:hover { transform: translateY(-2px); }
+    .button.primary { color: #fff; background: var(--green); box-shadow: 0 10px 24px rgba(21,107,82,.22); }
+    .button.secondary { background: rgba(255,253,247,.7); border: 1px solid rgba(20,34,29,.16); }
+
+    .orbit {
+      position: relative;
+      aspect-ratio: 1;
+      display: grid;
+      place-items: center;
+    }
+    .orbit::before,
+    .orbit::after {
+      content: "";
+      position: absolute;
+      border: 1px solid rgba(21,107,82,.28);
+      border-radius: 50%;
+    }
+    .orbit::before { inset: 3%; }
+    .orbit::after { inset: 15%; border-style: dashed; }
+    .core {
+      width: 54%;
+      aspect-ratio: 1;
+      display: grid;
+      place-items: center;
+      text-align: center;
+      padding: 24px;
+      border-radius: 50%;
+      color: #fff;
+      background: var(--green);
+      box-shadow: var(--shadow);
+      z-index: 2;
+    }
+    .core strong { display: block; font-family: inherit; font-size: clamp(2.8rem, 6vw, 5rem); line-height: .9; font-weight: 500; }
+    .core span { display: block; margin-top: 10px; font-size: .8rem; letter-spacing: .12em; text-transform: uppercase; }
+    .orb {
+      position: absolute;
+      z-index: 3;
+      width: 78px;
+      aspect-ratio: 1;
+      display: grid;
+      place-items: center;
+      border-radius: 50%;
+      background: var(--card);
+      border: 1px solid rgba(20,34,29,.12);
+      box-shadow: 0 10px 24px rgba(20,34,29,.12);
+      font-size: .76rem;
+      font-weight: 850;
+      text-align: center;
+      line-height: 1.15;
+    }
+    .orb.one { top: 0; left: 43%; background: var(--coral-soft); }
+    .orb.two { top: 36%; right: -1%; background: var(--gold-soft); }
+    .orb.three { bottom: 2%; left: 54%; background: var(--blue-soft); }
+    .orb.four { top: 43%; left: -2%; background: var(--green-soft); }
+
+    .agenda-section { padding: 76px 0 110px; }
+    .section-head {
+      display: grid;
+      grid-template-columns: 1fr auto;
+      gap: 24px;
+      align-items: end;
+      margin-bottom: 28px;
+    }
+    h2 {
+      margin: 0;
+      font-family: inherit;
+      font-size: clamp(2.2rem, 5vw, 4rem);
+      font-weight: 500;
+      letter-spacing: -.04em;
+      line-height: 1;
+    }
+    .section-note { margin: 10px 0 0; max-width: 650px; color: var(--muted); }
+    .filters { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; }
+    .filter {
+      border: 1px solid rgba(20,34,29,.14);
+      border-radius: 999px;
+      padding: 8px 12px;
+      background: transparent;
+      font-size: .82rem;
+      font-weight: 800;
+      cursor: pointer;
+    }
+    .filter[aria-pressed="true"] { color: #fff; background: var(--ink); border-color: var(--ink); }
+
+    .time-strip {
+      display: flex;
+      gap: 5px;
+      margin: 0 0 34px;
+      height: 12px;
+      overflow: hidden;
+      border-radius: 999px;
+      background: rgba(20,34,29,.08);
+    }
+    .time-strip span { height: 100%; min-width: 4px; transition: opacity .2s ease; }
+    .time-strip .intro { background: var(--coral); }
+    .time-strip .part { background: var(--green); }
+    .time-strip .break { background: var(--gold); }
+    .time-strip .gallery { background: var(--blue); }
+    .time-strip span.dim { opacity: .12; }
+
+    .agenda-list { display: grid; gap: 14px; }
+    .agenda-card {
+      --accent: var(--green);
+      display: grid;
+      grid-template-columns: 90px 62px minmax(0, 1fr) auto;
+      gap: 18px;
+      align-items: center;
+      width: 100%;
+      padding: 22px 24px;
+      border: 1px solid rgba(20,34,29,.12);
+      border-radius: var(--radius);
+      color: inherit;
+      background: rgba(255,253,247,.72);
+      box-shadow: 0 5px 0 rgba(20,34,29,.03);
+      cursor: pointer;
+      text-align: left;
+      transition: transform .2s ease, background .2s ease, box-shadow .2s ease, opacity .2s ease;
+    }
+    .agenda-card:hover { transform: translateY(-2px); background: var(--card); box-shadow: var(--shadow); }
+    .agenda-card.is-open { background: var(--card); box-shadow: var(--shadow); }
+    .agenda-card[data-kind="intro"] { --accent: var(--coral); }
+    .agenda-card[data-kind="break"] { --accent: var(--gold); }
+    .agenda-card[data-kind="gallery"] { --accent: var(--blue); }
+    .agenda-card.is-filtered { display: none; }
+    .agenda-card time { font-size: .78rem; color: var(--muted); font-weight: 800; }
+    .minutes {
+      width: 58px;
+      height: 58px;
+      border-radius: 50%;
+      display: grid;
+      place-items: center;
+      color: var(--accent);
+      background: color-mix(in srgb, var(--accent) 14%, transparent);
+      font-family: inherit;
+      font-size: 1.28rem;
+      line-height: 1;
+    }
+    .minutes small { font-family: inherit; font-size: .66rem; margin-left: 2px; }
+    .card-title { display: flex; align-items: center; gap: 10px; }
+    .card-title h3 { margin: 0; font-size: 1.08rem; line-height: 1.2; }
+    .type {
+      display: inline-flex;
+      border-radius: 999px;
+      padding: 4px 8px;
+      color: var(--accent);
+      background: color-mix(in srgb, var(--accent) 12%, transparent);
+      font-size: .68rem;
+      font-weight: 900;
+      letter-spacing: .08em;
+      text-transform: uppercase;
+      white-space: nowrap;
+    }
+    .summary { margin: 7px 0 0; color: var(--muted); font-size: .92rem; }
+    .chevron {
+      width: 34px;
+      height: 34px;
+      display: grid;
+      place-items: center;
+      border-radius: 50%;
+      background: rgba(20,34,29,.06);
+      font-size: 1.1rem;
+      transition: transform .2s ease;
+    }
+    .agenda-card.is-open .chevron { transform: rotate(45deg); }
+    .details {
+      grid-column: 3 / -1;
+      display: grid;
+      grid-template-rows: 0fr;
+      transition: grid-template-rows .28s ease;
+    }
+    .details > span { overflow: hidden; display: block; }
+    .agenda-card.is-open .details { grid-template-rows: 1fr; }
+    .detail-inner { padding: 18px 4px 2px; border-top: 1px solid var(--line); margin-top: 2px; }
+    .detail-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px 28px; }
+    .detail-block h4 { margin: 0 0 7px; font-size: .72rem; text-transform: uppercase; letter-spacing: .11em; color: var(--accent); }
+    .detail-block p, .detail-block ul { margin: 0; font-size: .91rem; }
+    .detail-block ul { padding-left: 19px; }
+    .detail-block li + li { margin-top: 5px; }
+
+    .outcome {
+      margin-top: 62px;
+      padding: clamp(28px, 5vw, 54px);
+      border-radius: 34px;
+      display: grid;
+      grid-template-columns: .9fr 1.1fr;
+      gap: 36px;
+      align-items: center;
+      color: #fff;
+      background: var(--ink);
+      overflow: hidden;
+      position: relative;
+    }
+    .outcome::after {
+      content: "";
+      position: absolute;
+      width: 260px;
+      height: 260px;
+      right: -100px;
+      top: -120px;
+      border: 44px solid rgba(255,255,255,.05);
+      border-radius: 50%;
+    }
+    .outcome h2 { color: #fff; }
+    .outcome p { margin: 14px 0 0; color: rgba(255,255,255,.68); }
+    .outcome-list { display: grid; gap: 12px; position: relative; z-index: 1; }
+    .outcome-item { display: flex; gap: 13px; align-items: flex-start; padding: 14px 0; border-bottom: 1px solid rgba(255,255,255,.14); }
+    .outcome-item:last-child { border-bottom: 0; }
+    .check { flex: 0 0 26px; height: 26px; border-radius: 50%; display: grid; place-items: center; background: var(--coral); font-weight: 900; }
+    .outcome-item strong { display: block; }
+    .outcome-item span { display: block; margin-top: 2px; color: rgba(255,255,255,.62); font-size: .9rem; }
+
+    footer { padding: 30px 0 44px; display: flex; justify-content: space-between; gap: 20px; color: var(--muted); font-size: .82rem; }
+
+    .reveal { opacity: 0; transform: translateY(16px); transition: opacity .55s ease, transform .55s ease; }
+    .reveal.visible { opacity: 1; transform: none; }
+
+    @media (max-width: 820px) {
+      .hero { min-height: auto; }
+      .hero-grid { grid-template-columns: 1fr; padding-top: 80px; }
+      .orbit { width: min(470px, 88vw); justify-self: center; }
+      .section-head { grid-template-columns: 1fr; align-items: start; }
+      .filters { justify-content: flex-start; }
+      .agenda-card { grid-template-columns: 62px minmax(0, 1fr) auto; }
+      .agenda-card time { grid-column: 1 / -1; }
+      .details { grid-column: 2 / -1; }
+      .outcome { grid-template-columns: 1fr; }
+    }
+
+    @media (max-width: 560px) {
+      .shell { width: min(100% - 24px, 1160px); }
+      .brand span:last-child { display: none; }
+      .duration-pill { font-size: .76rem; }
+      .hero { padding-bottom: 40px; }
+      .hero-grid { gap: 34px; }
+      h1 { font-size: clamp(3rem, 16vw, 5rem); }
+      .orb { width: 64px; font-size: .66rem; }
+      .agenda-section { padding-top: 50px; }
+      .agenda-card { grid-template-columns: 50px minmax(0, 1fr) auto; padding: 18px 16px; gap: 12px; }
+      .minutes { width: 48px; height: 48px; font-size: 1.08rem; }
+      .card-title { align-items: flex-start; flex-direction: column-reverse; gap: 5px; }
+      .details { grid-column: 1 / -1; }
+      .detail-grid { grid-template-columns: 1fr; }
+      .summary { font-size: .86rem; }
+      footer { flex-direction: column; }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { scroll-behavior: auto !important; animation: none !important; transition: none !important; }
+      .reveal { opacity: 1; transform: none; }
+    }
+
+    /* Professional workshop structure */
+    .site-nav {
+      position: sticky;
+      top: 0;
+      z-index: 50;
+      border-bottom: 1px solid rgba(20,34,29,.11);
+      background: rgba(255,253,247,.92);
+      backdrop-filter: blur(18px);
+    }
+    .nav-inner {
+      min-height: 68px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 24px;
+    }
+    .nav-links { display: flex; align-items: center; gap: 26px; }
+    .nav-links a {
+      color: var(--muted);
+      font-size: .86rem;
+      font-weight: 700;
+      text-decoration: none;
+      transition: color .18s ease;
+    }
+    .nav-links a:hover { color: var(--green); }
+    .nav-meta { display: flex; align-items: center; gap: 16px; }
+    .hero { min-height: auto; padding: 82px 0 90px; }
+    .hero-grid { margin-top: 0; grid-template-columns: minmax(0, 1.04fr) minmax(380px, .96fr); gap: clamp(44px, 7vw, 92px); }
+    h1 { font-size: clamp(3.3rem, 7vw, 6.3rem); font-weight: 760; line-height: .94; letter-spacing: -.065em; }
+    .hero-copy { line-height: 1.7; }
+    .program-card {
+      overflow: hidden;
+      border: 1px solid rgba(20,34,29,.13);
+      border-radius: 18px;
+      background: rgba(255,253,247,.88);
+      box-shadow: 0 18px 50px rgba(22,45,36,.10);
+    }
+    .program-head {
+      padding: 22px 24px 18px;
+      border-bottom: 3px solid var(--green);
+      display: flex;
+      align-items: end;
+      justify-content: space-between;
+      gap: 20px;
+    }
+    .program-head h2 { font-size: 1.35rem; letter-spacing: -.02em; }
+    .program-head span { color: var(--muted); font-size: .78rem; font-weight: 750; }
+    .program-list { list-style: none; margin: 0; padding: 0; }
+    .program-list li {
+      display: grid;
+      grid-template-columns: 56px minmax(0, 1fr) auto;
+      gap: 14px;
+      align-items: center;
+      padding: 16px 24px;
+      border-bottom: 1px solid rgba(20,34,29,.09);
+    }
+    .program-list li:last-child { border-bottom: 0; }
+    .program-index { color: var(--green); font-size: .72rem; font-weight: 850; letter-spacing: .08em; }
+    .program-name { font-weight: 760; }
+    .program-name small { display: block; margin-top: 2px; color: var(--muted); font-size: .76rem; font-weight: 500; }
+    .program-duration { color: var(--muted); font-size: .78rem; font-weight: 760; white-space: nowrap; }
+    .agenda-section { border-top: 1px solid rgba(20,34,29,.1); padding-top: 88px; }
+    .section-kicker { color: var(--green); font-size: .76rem; font-weight: 850; letter-spacing: .14em; text-transform: uppercase; }
+    .agenda-card {
+      border-radius: 15px;
+      border-left: 4px solid var(--accent);
+      background: rgba(255,253,247,.82);
+      box-shadow: none;
+    }
+    .agenda-card:hover, .agenda-card.is-open { box-shadow: 0 14px 36px rgba(22,45,36,.09); }
+    .minutes { border-radius: 10px; font-weight: 760; }
+    .outcome { border-radius: 18px; }
+    section { scroll-margin-top: 88px; }
+
+    @media (max-width: 900px) {
+      .nav-links { gap: 16px; }
+      .nav-links a:nth-child(2) { display: none; }
+      .hero-grid { grid-template-columns: 1fr; }
+      .program-card { width: 100%; }
+    }
+    @media (max-width: 560px) {
+      .nav-inner { min-height: 60px; }
+      .site-nav .brand { font-size: .86rem; }
+      .site-nav .brand span:last-child { display: inline; }
+      .nav-links { display: none; }
+      .nav-meta .duration-pill { display: none; }
+      .hero { padding: 58px 0 66px; }
+      .hero-grid { padding-top: 0; }
+      h1 { font-size: clamp(3rem, 15vw, 4.4rem); }
+      .program-head { padding: 18px; }
+      .program-list li { grid-template-columns: 44px minmax(0, 1fr) auto; padding: 14px 18px; gap: 10px; }
+      .program-name { font-size: .9rem; }
+      .agenda-section { padding-top: 62px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="noise" aria-hidden="true"></div>
+
+  <nav class="site-nav" aria-label="Workshop sections">
+    <div class="shell nav-inner">
+      <a class="brand" href="#overview"><span class="brand-mark" aria-hidden="true">A</span><span>UNNC AI 2.0 Workshop</span></a>
+      <div class="nav-meta">
+        <div class="nav-links">
+          <a href="#overview">Overview</a>
+          <a href="#agenda">Agenda</a>
+          <a href="#outcomes">Outcomes</a>
+        </div>
+        <div class="duration-pill"><span aria-hidden="true">◷</span> 2.5 hours · hands-on</div>
+      </div>
+    </div>
+  </nav>
+
+  <header class="hero shell" id="overview">
+
+    <div class="hero-grid">
+      <div>
+        <p class="eyebrow">Build · test · share</p>
+        <h1>From Chat<br>to <em>Agent</em></h1>
+        <p class="hero-copy">A practical workshop for moving beyond conversation—into tools, skills, agent design and a working assistant customised for your module.</p>
+        <div class="hero-actions">
+          <a class="button primary" href="#agenda">Explore the agenda <span aria-hidden="true">↓</span></a>
+          <button class="button secondary" id="expand-all" type="button">Expand all sessions</button>
+        </div>
+      </div>
+
+      <aside class="program-card" aria-labelledby="program-title">
+        <div class="program-head">
+          <div><p class="section-kicker">At a glance</p><h2 id="program-title">Workshop programme</h2></div>
+          <span>150 minutes</span>
+        </div>
+        <ol class="program-list">
+          <li><span class="program-index">01</span><span class="program-name">Chat and Agent<small>Explore UNNC AI 2.0</small></span><span class="program-duration">15 min</span></li>
+          <li><span class="program-index">02</span><span class="program-name">Tools, Skills and APIs<small>Create interactive materials</small></span><span class="program-duration">20 min</span></li>
+          <li><span class="program-index">03</span><span class="program-name">Agent Creation<small>Build and test an agent</small></span><span class="program-duration">25 min</span></li>
+          <li><span class="program-index">—</span><span class="program-name">Break<small>Pause and recharge</small></span><span class="program-duration">15 min</span></li>
+          <li><span class="program-index">04</span><span class="program-name">DIY in Groups<small>Customise for your module</small></span><span class="program-duration">40 min</span></li>
+          <li><span class="program-index">05</span><span class="program-name">Gallery Walk<small>Present and get feedback</small></span><span class="program-duration">30 min</span></li>
+        </ol>
+      </aside>
+    </div>
+  </header>
+
+  <main>
+    <section class="agenda-section shell" id="agenda">
+      <div class="section-head reveal">
+        <div>
+          <p class="eyebrow">Detailed agenda</p>
+          <h2>Learn by making.</h2>
+          <p class="section-note">Open any session for activities and examples. Use the filters to follow the parts you care about most.</p>
+        </div>
+        <div class="filters" role="group" aria-label="Filter agenda">
+          <button class="filter" type="button" data-filter="all" aria-pressed="true">All</button>
+          <button class="filter" type="button" data-filter="demo" aria-pressed="false">Demos</button>
+          <button class="filter" type="button" data-filter="practice" aria-pressed="false">Practice</button>
+          <button class="filter" type="button" data-filter="present" aria-pressed="false">Present</button>
+        </div>
+      </div>
+
+      <div class="time-strip reveal" aria-label="Agenda duration distribution">
+        <span class="intro" style="flex:15" data-tags="demo practice" aria-label="Quick intro, 15 minutes"></span>
+        <span class="part" style="flex:20" data-tags="demo practice" aria-label="Part 1, 20 minutes"></span>
+        <span class="part" style="flex:25" data-tags="demo practice" aria-label="Part 2, 25 minutes"></span>
+        <span class="break" style="flex:15" data-tags="" aria-label="Break, 15 minutes"></span>
+        <span class="part" style="flex:40" data-tags="practice" aria-label="Part 3, 40 minutes"></span>
+        <span class="gallery" style="flex:30" data-tags="present" aria-label="Part 4, 30 minutes"></span>
+      </div>
+
+      <div class="agenda-list" id="agenda-list">
+        <button class="agenda-card reveal" type="button" data-kind="intro" data-tags="demo practice" aria-expanded="false">
+          <time>Opening</time>
+          <span class="minutes">15<small>min</small></span>
+          <span>
+            <span class="card-title"><h3>Quick intro: Chat and Agent</h3><span class="type">Orient</span></span>
+            <span class="summary">Meet UNNC AI 2.0 and explore what changes when chat becomes agentic.</span>
+          </span>
+          <span class="chevron" aria-hidden="true">+</span>
+          <span class="details"><span><span class="detail-inner"><span class="detail-grid">
+            <span class="detail-block"><h4>Demo</h4><ul><li>Compare models and token consumption</li><li>Check token balance and context window</li><li>Distinguish conversation branching from forking</li><li>Attach files; call tools, skills and servers</li></ul></span>
+            <span class="detail-block"><h4>Practice</h4><p>Play with Chat and compare how different models respond.</p></span>
+          </span></span></span></span>
+        </button>
+
+        <button class="agenda-card reveal" type="button" data-kind="part" data-tags="demo practice" aria-expanded="false">
+          <time>Part 1</time>
+          <span class="minutes">20<small>min</small></span>
+          <span>
+            <span class="card-title"><h3>Tools, Skills and API Calling</h3><span class="type">Create</span></span>
+            <span class="summary">See how Chat reaches beyond the prompt—and build an interactive learning object.</span>
+          </span>
+          <span class="chevron" aria-hidden="true">+</span>
+          <span class="details"><span><span class="detail-inner"><span class="detail-grid">
+            <span class="detail-block"><h4>Demo &amp; example</h4><p>How tools, skills and MCP servers work in Chat, including an anatomy skill that creates an interactive simulation.</p></span>
+            <span class="detail-block"><h4>Practice</h4><p>Pick one concept from your module. Call at least one skill to generate interactive teaching materials in HTML.</p></span>
+          </span></span></span></span>
+        </button>
+
+        <button class="agenda-card reveal" type="button" data-kind="part" data-tags="demo practice" aria-expanded="false">
+          <time>Part 2</time>
+          <span class="minutes">25<small>min</small></span>
+          <span>
+            <span class="card-title"><h3>Agent Marketplace and Creation</h3><span class="type">Build</span></span>
+            <span class="summary">Shape an agent’s persona, knowledge, orchestration and route to release.</span>
+          </span>
+          <span class="chevron" aria-hidden="true">+</span>
+          <span class="details"><span><span class="detail-inner"><span class="detail-grid">
+            <span class="detail-block"><h4>Agent anatomy</h4><ul><li><b>Persona:</b> instructions and model parameters</li><li><b>Brain:</b> File Search vs File Context</li><li><b>Orchestration:</b> tools, skills and conversation starters</li><li><b>Usage:</b> analytics in Insights</li><li><b>Release:</b> share with peers and students</li></ul></span>
+            <span class="detail-block"><h4>Example &amp; practice</h4><p>Explore Panos’s Reasoning Coach, then use the instruction template and provided materials to create and test your own agent.</p></span>
+          </span></span></span></span>
+        </button>
+
+        <button class="agenda-card reveal" type="button" data-kind="break" data-tags="" aria-expanded="false">
+          <time>Pause</time>
+          <span class="minutes">15<small>min</small></span>
+          <span>
+            <span class="card-title"><h3>Break</h3><span class="type">Recharge</span></span>
+            <span class="summary">Step away, refresh, and come back ready to customise.</span>
+          </span>
+          <span class="chevron" aria-hidden="true">+</span>
+          <span class="details"><span><span><span class="detail-inner"><span class="detail-block"><h4>Tip</h4><p>Leave your agent open so you can pick up exactly where you left off.</p></span></span></span></span></span>
+        </button>
+
+        <button class="agenda-card reveal" type="button" data-kind="part" data-tags="practice" aria-expanded="false">
+          <time>Part 3</time>
+          <span class="minutes">40<small>min</small></span>
+          <span>
+            <span class="card-title"><h3>DIY in Groups</h3><span class="type">Customise</span></span>
+            <span class="summary">Turn the starter agent into a useful assistant for your own module.</span>
+          </span>
+          <span class="chevron" aria-hidden="true">+</span>
+          <span class="details"><span><span class="detail-inner"><span class="detail-grid">
+            <span class="detail-block"><h4>Practice</h4><p>Customise the agent for your module with your group.</p></span>
+            <span class="detail-block"><h4>Support in the room</h4><p>Learning Technologies facilitate group discussion; IT stand by for technical questions.</p></span>
+          </span></span></span></span>
+        </button>
+
+        <button class="agenda-card reveal" type="button" data-kind="gallery" data-tags="present" aria-expanded="false">
+          <time>Part 4</time>
+          <span class="minutes">30<small>min</small></span>
+          <span>
+            <span class="card-title"><h3>Gallery Walk</h3><span class="type">Share</span></span>
+            <span class="summary">Show what you built, see other approaches, and improve through feedback.</span>
+          </span>
+          <span class="chevron" aria-hidden="true">+</span>
+          <span class="details"><span><span><span class="detail-inner"><span class="detail-block"><h4>Present</h4><p>Each group presents its agent and receives focused peer feedback.</p></span></span></span></span></span>
+        </button>
+      </div>
+
+      <section class="outcome reveal" id="outcomes" aria-labelledby="outcome-title">
+        <div>
+          <p class="eyebrow" style="color:#f09a7f">By the end</p>
+          <h2 id="outcome-title">Leave with something real.</h2>
+          <p>Not just an idea—an agent you have designed, tested and discussed with peers.</p>
+        </div>
+        <div class="outcome-list">
+          <div class="outcome-item"><span class="check">✓</span><div><strong>Use AI 2.0 with intention</strong><span>Choose models, manage context and work across conversations.</span></div></div>
+          <div class="outcome-item"><span class="check">✓</span><div><strong>Create interactive teaching materials</strong><span>Combine a module concept with tools and skills.</span></div></div>
+          <div class="outcome-item"><span class="check">✓</span><div><strong>Build and share a module agent</strong><span>Configure its persona, brain and orchestration.</span></div></div>
+        </div>
+      </section>
+    </section>
+  </main>
+
+  <footer class="shell">
+    <span>Learning Technologies, the Library</span>
+    <span>Curious minds, working prototypes.</span>
+  </footer>
+
+  <script>
+    const cards = [...document.querySelectorAll('.agenda-card')];
+    const filters = [...document.querySelectorAll('.filter')];
+    const strips = [...document.querySelectorAll('.time-strip span')];
+    const expandAll = document.getElementById('expand-all');
+
+    function setOpen(card, open) {
+      card.classList.toggle('is-open', open);
+      card.setAttribute('aria-expanded', String(open));
+    }
+
+    cards.forEach(card => {
+      card.addEventListener('click', () => setOpen(card, !card.classList.contains('is-open')));
+    });
+
+    filters.forEach(filter => {
+      filter.addEventListener('click', () => {
+        const value = filter.dataset.filter;
+        filters.forEach(item => item.setAttribute('aria-pressed', String(item === filter)));
+        cards.forEach(card => {
+          const match = value === 'all' || card.dataset.tags.split(' ').includes(value);
+          card.classList.toggle('is-filtered', !match);
+        });
+        strips.forEach(strip => {
+          const match = value === 'all' || strip.dataset.tags.split(' ').includes(value);
+          strip.classList.toggle('dim', !match);
+        });
+      });
+    });
+
+    expandAll.addEventListener('click', () => {
+      const shouldOpen = cards.some(card => !card.classList.contains('is-open'));
+      cards.forEach(card => setOpen(card, shouldOpen));
+      expandAll.textContent = shouldOpen ? 'Collapse all sessions' : 'Expand all sessions';
+      if (shouldOpen) document.getElementById('agenda').scrollIntoView({ behavior: 'smooth', block: 'start' });
+    });
+
+    const observer = new IntersectionObserver(entries => {
+      entries.forEach(entry => {
+        if (entry.isIntersecting) {
+          entry.target.classList.add('visible');
+          observer.unobserve(entry.target);
+        }
+      });
+    }, { threshold: .08 });
+
+    document.querySelectorAll('.reveal').forEach(element => observer.observe(element));
+  </script>
+</body>
+</html>
